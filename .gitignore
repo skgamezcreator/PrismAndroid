@@ -3,7 +3,7 @@ app/src-tauri/target/
 app/node_modules/
 node_modules/
 marketing/
-design/
+/design/
 site/
 docs/
 fuzz/
