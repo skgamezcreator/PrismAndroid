@@ -29,10 +29,15 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android NDK 26.3
+      - name: Install Android NDK 26.3 & set env
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.3.11579264"
+          SDK_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK_PATH/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$SDK_PATH/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264"
+          echo "ANDROID_HOME=$SDK_PATH" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK_PATH" >> $GITHUB_ENV
+          echo "NDK_HOME=$SDK_PATH/ndk/26.3.11579264" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$SDK_PATH/ndk/26.3.11579264" >> $GITHUB_ENV
 
       - name: Install npm dependencies
         working-directory: app
@@ -40,9 +45,11 @@ jobs:
 
       - name: Build Tauri Android APK
         working-directory: app
-        run: npx tauri android build --debug --apk --target aarch64
+        run: |
+          echo "Using NDK_HOME=$NDK_HOME"
+          ls -la "$NDK_HOME"
+          npx tauri android build --debug --apk --target aarch64
         env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
           RUSTFLAGS: "-C link-arg=-lc++_static"
 
       - name: Upload APK artifact
