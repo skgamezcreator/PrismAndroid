@@ -52,6 +52,9 @@ jobs:
           "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" rcs "$STUB_DIR/libpthread.a"
           echo "STUB_DIR=$STUB_DIR" >> $GITHUB_ENV
 
+      - name: Remove Termux hardcoded aapt2 path for GitHub runner
+        run: find app/src-tauri/gen/android -name "gradle.properties" -exec sed -i "/aapt2FromMavenOverride/d" {} +
+
       - name: Ensure missing resource dir exists
         run: mkdir -p extension/build/chromium extension/build/firefox
 
