@@ -46,7 +46,7 @@ jobs:
           find "${CARGO_HOME:-$HOME/.cargo}" -name "ulinks.cpp" -exec sed -i 's/lutimes(/utimes(/g' {} + || true
 
       - name: Ensure missing resource dir exists
-        run: mkdir -p extension/build/chromium
+        run: mkdir -p extension/build/chromium extension/build/firefox
 
       - name: Install npm dependencies
         working-directory: app
