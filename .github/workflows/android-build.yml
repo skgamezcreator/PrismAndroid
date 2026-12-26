@@ -45,6 +45,13 @@ jobs:
           cargo fetch --manifest-path Cargo.toml || true
           find "${CARGO_HOME:-$HOME/.cargo}" -name "ulinks.cpp" -exec sed -i 's/lutimes(/utimes(/g' {} + || true
 
+      - name: Add empty libpthread.a stub for Android NDK
+        run: |
+          STUB_DIR="$GITHUB_WORKSPACE/ndk-stubs"
+          mkdir -p "$STUB_DIR"
+          "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" rcs "$STUB_DIR/libpthread.a"
+          echo "STUB_DIR=$STUB_DIR" >> $GITHUB_ENV
+
       - name: Ensure missing resource dir exists
         run: mkdir -p extension/build/chromium extension/build/firefox
 
@@ -57,7 +64,7 @@ jobs:
         run: |
           npx tauri android build --debug --apk --target aarch64
         env:
-          RUSTFLAGS: "-C link-arg=-lc++_static"
+          RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
