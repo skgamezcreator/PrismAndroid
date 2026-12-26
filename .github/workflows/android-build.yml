@@ -39,6 +39,12 @@ jobs:
           echo "NDK_HOME=$SDK_PATH/ndk/26.3.11579264" >> $GITHUB_ENV
           echo "ANDROID_NDK_HOME=$SDK_PATH/ndk/26.3.11579264" >> $GITHUB_ENV
 
+      - name: Patch unrar lutimes for Android NDK
+        run: |
+          find . -name "ulinks.cpp" -exec sed -i 's/lutimes(/utimes(/g' {} + || true
+          cargo fetch --manifest-path Cargo.toml || true
+          find "${CARGO_HOME:-$HOME/.cargo}" -name "ulinks.cpp" -exec sed -i 's/lutimes(/utimes(/g' {} + || true
+
       - name: Install npm dependencies
         working-directory: app
         run: npm install
@@ -46,8 +52,6 @@ jobs:
       - name: Build Tauri Android APK
         working-directory: app
         run: |
-          echo "Using NDK_HOME=$NDK_HOME"
-          ls -la "$NDK_HOME"
           npx tauri android build --debug --apk --target aarch64
         env:
           RUSTFLAGS: "-C link-arg=-lc++_static"
