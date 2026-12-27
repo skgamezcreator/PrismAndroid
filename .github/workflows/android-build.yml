@@ -62,16 +62,33 @@ jobs:
         working-directory: app
         run: npm install
 
+      
+      - name: Bundle libc++_shared.so into Android jniLibs
+        run: |
+          NDK_ROOT="${ANDROID_NDK_HOME:-${NDK_HOME:-$(find $ANDROID_HOME/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)}}"
+          echo "Using NDK: $NDK_ROOT"
+          for abi_pair in "arm64-v8a:aarch64-linux-android" "armeabi-v7a:arm-linux-androideabi" "x86:i686-linux-android" "x86_64:x86_64-linux-android"; do
+            ABI="${abi_pair%%:*}"
+            TRIPLE="${abi_pair##*:}"
+            SRC=$(find "$NDK_ROOT/toolchains/llvm/prebuilt" -path "*/lib/$TRIPLE/libc++_shared.so" 2>/dev/null | head -n 1)
+            if [ -n "$SRC" ]; then
+              DEST="app/src-tauri/gen/android/app/src/main/jniLibs/$ABI"
+              mkdir -p "$DEST"
+              cp -f "$SRC" "$DEST/libc++_shared.so"
+              echo "Copied $SRC -> $DEST/libc++_shared.so"
+            fi
+          done
+
       - name: Build Tauri Android APK
         working-directory: app
         run: |
           npx tauri android build --debug --apk --target aarch64
         env:
-          RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
-          CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
-          CARGO_TARGET_I686_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
-          CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-lc++_static -L ${{ env.STUB_DIR }}"
+          RUSTFLAGS: "-C link-arg=-Wl,--whole-archive -C link-arg=-lc++_static -C link-arg=-Wl,--no-whole-archive -L ${{ env.STUB_DIR }}"
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,--whole-archive -C link-arg=-lc++_static -C link-arg=-Wl,--no-whole-archive -L ${{ env.STUB_DIR }}"
+          CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS: "-C link-arg=-Wl,--whole-archive -C link-arg=-lc++_static -C link-arg=-Wl,--no-whole-archive -L ${{ env.STUB_DIR }}"
+          CARGO_TARGET_I686_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,--whole-archive -C link-arg=-lc++_static -C link-arg=-Wl,--no-whole-archive -L ${{ env.STUB_DIR }}"
+          CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,--whole-archive -C link-arg=-lc++_static -C link-arg=-Wl,--no-whole-archive -L ${{ env.STUB_DIR }}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
